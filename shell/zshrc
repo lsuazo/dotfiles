@@ -1,0 +1,40 @@
+# ~/.zshrc, linked from the dotfiles repository.
+# Mirrors bashrc, so a machine whose login shell is zsh (macOS by default)
+# behaves like one whose login shell is bash. No plugin framework.
+
+# Resolve the repository through this file's symlink.
+DOT_SHELL_DIR="${${(%):-%x}:A:h}"
+. "$DOT_SHELL_DIR/common.sh"
+
+# --- History ----------------------------------------------------------------
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=10000
+SAVEHIST=20000
+setopt APPEND_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE
+
+# --- Vi keys ----------------------------------------------------------------
+
+bindkey -v
+KEYTIMEOUT=10
+
+# --- Completion -------------------------------------------------------------
+
+autoload -Uz compinit && compinit
+
+# --- Prompt: (venv) user@host:dir (branch)$ ---------------------------------
+
+setopt PROMPT_SUBST
+
+dot_prompt() {
+  local venv branch host_color
+  venv="$(dot_venv_name)"
+  branch="$(dot_git_branch)"
+  if dot_is_remote; then host_color="yellow"; else host_color="green"; fi
+
+  PROMPT="${venv:+($venv) }"
+  PROMPT+="%B%F{${host_color}}%n@%m%f%b:%B%F{blue}%~%f%b"
+  PROMPT+="${branch:+ %F{magenta}($branch)%f}"
+  PROMPT+="%# "
+}
+precmd_functions+=(dot_prompt)

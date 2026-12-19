@@ -1,0 +1,57 @@
+# ~/.bashrc, linked from the dotfiles repository.
+
+# Only for interactive shells.
+case $- in
+  *i*) ;;
+  *) return ;;
+esac
+
+# Resolve the repository through this file's symlink.
+DOT_SHELL_DIR="$(cd "$(dirname "$(readlink "${BASH_SOURCE[0]}" || echo "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=shell/common.sh
+. "$DOT_SHELL_DIR/common.sh"
+
+# --- History ----------------------------------------------------------------
+
+HISTCONTROL=ignoreboth
+HISTSIZE=10000
+HISTFILESIZE=20000
+shopt -s histappend
+shopt -s checkwinsize
+
+# --- Vi keys ----------------------------------------------------------------
+
+set -o vi
+# Stop v in command mode from opening the editor.
+bind -m vi-command '"v": ""'
+
+# --- Completion -------------------------------------------------------------
+
+if ! shopt -oq posix; then
+  for completion in \
+    /usr/share/bash-completion/bash_completion \
+    /etc/bash_completion \
+    "${HOMEBREW_PREFIX:-/opt/homebrew}/etc/profile.d/bash_completion.sh"; do
+    if [ -f "$completion" ]; then
+      # shellcheck disable=SC1090
+      . "$completion"
+      break
+    fi
+  done
+  unset completion
+fi
+
+# --- Prompt: (venv) user@host:dir (branch)$ ---------------------------------
+
+dot_prompt() {
+  local venv branch host_color
+  venv="$(dot_venv_name)"
+  branch="$(dot_git_branch)"
+  if dot_is_remote; then host_color="1;33"; else host_color="1;32"; fi
+
+  PS1="${venv:+($venv) }"
+  PS1+="\[\e[${host_color}m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]"
+  PS1+="${branch:+ \[\e[35m\]($branch)\[\e[0m\]}"
+  PS1+="\\$ "
+}
+PROMPT_COMMAND=dot_prompt

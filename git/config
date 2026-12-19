@@ -1,0 +1,23 @@
+# Linked to ~/.config/git/config. Your name, email and anything specific to
+# one machine stay in ~/.gitconfig, which git reads after this file and which
+# wins where both set the same option.
+
+[init]
+	defaultBranch = main
+[core]
+	editor = nvim
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[diff]
+	algorithm = histogram
+	colorMoved = default
+[merge]
+	conflictStyle = zdiff3
+[rerere]
+	enabled = true
+[alias]
+	st = status --short --branch
+	lg = log --oneline --graph -20
+	wt = worktree

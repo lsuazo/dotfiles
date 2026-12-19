@@ -1,0 +1,4 @@
+# Machine-specific files that tools drop next to the configuration.
+.DS_Store
+.claude/
+*.local.json

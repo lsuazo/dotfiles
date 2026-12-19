@@ -1,0 +1,33 @@
+# SSH client options for the laptop.
+# Linked to ~/.ssh/config.d/dotfiles.conf and pulled in by the line
+#     Include config.d/*
+# at the top of ~/.ssh/config. SSH uses the first value it finds for each
+# option, so being included first means these cannot be overridden further
+# down by accident.
+
+Host *
+    # Never lend this machine's keys to the server you log in to.
+    ForwardAgent no
+    ForwardX11 no
+
+    # Offer only the key named for a host, not every key you hold.
+    IdentitiesOnly yes
+
+    # Do not keep a shared connection open. A hardware key then has to be
+    # touched for every new connection, including ones malware would open.
+    ControlMaster no
+    AddKeysToAgent no
+
+    # Store host names hashed, so the file does not list your servers.
+    HashKnownHosts yes
+
+    # Notice a dead connection within about two minutes.
+    ServerAliveInterval 30
+    ServerAliveCountMax 4
+
+# Hosts go in ~/.ssh/config, below the Include line. For example:
+#
+# Host dev1
+#     HostName dev1.your-tailnet.ts.net
+#     User your-user
+#     IdentityFile ~/.ssh/id_ed25519_sk

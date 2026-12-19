@@ -1,0 +1,8 @@
+# ~/.inputrc, linked from the dotfiles repository.
+# Applies to bash and to every other program that reads lines with readline,
+# such as the Python prompt.
+
+set bell-style none
+set editing-mode vi
+set completion-ignore-case on
+set show-all-if-ambiguous on

@@ -1,0 +1,16 @@
+# herdr, the workspace manager on the servers.
+# Linked to ~/.config/herdr/config.toml.
+#
+# This file sets only what differs from the defaults. Print every setting,
+# with comments, using: herdr --default-config
+# Setting names here come from herdr's config reference; check them against
+# that output after an upgrade.
+
+[keys]
+# Same prefix as tmux.conf, so the pane keys match: prefix + h/j/k/l.
+prefix = "ctrl+z"
+
+[update]
+# No background calls to herdr.dev. Update on purpose with `herdr update`.
+version_check = false
+manifest_check = false

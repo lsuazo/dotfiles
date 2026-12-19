@@ -1,0 +1,7 @@
+# ~/.bash_profile, linked from the dotfiles repository.
+# Login shells (every new terminal on macOS, every SSH login) read this file
+# and not ~/.bashrc, so hand over to it.
+if [ -f "$HOME/.bashrc" ]; then
+  # shellcheck disable=SC1091
+  . "$HOME/.bashrc"
+fi
