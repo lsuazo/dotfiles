@@ -7,20 +7,211 @@ One repository for two kinds of machine:
 
 The same files serve macOS and Linux. Differences between the two are handled inside the configuration, so the commands and keys are the same everywhere.
 
-## Install
+The stack: Ghostty (terminal) on the laptop, SSH to the server, herdr (workspaces and panes) on the server, with omp (coding agent) and Neovim running in herdr's panes. tmux is installed as a fallback for herdr.
+
+Contents:
+
+1. [Set up a laptop](#set-up-a-laptop)
+2. [Set up a server or VM](#set-up-a-server-or-vm)
+3. [Day to day](#day-to-day)
+4. [Reference](#reference): what goes where, shell, Neovim keys
+5. [Not verified yet](#not-verified-yet)
+
+---
+
+## Set up a laptop
+
+### 1. Install the programs
+
+macOS:
 
 ```sh
-git clone git@github.com:lsuazo/dotfiles.git ~/Code/dotfiles
-cd ~/Code/dotfiles
-./install.sh laptop --dry-run   # show what would change
-./install.sh laptop             # or: ./install.sh server
+brew install neovim git ripgrep tree-sitter-cli uv
+brew install --cask ghostty
 ```
 
-`install.sh` symlinks files into place, so the repository is the live configuration: edit a file here and the change is active. Anything already at a destination is moved to `~/.dotfiles-backup/<timestamp>/`. Running it again is safe.
+Linux: install git, ripgrep, a C compiler and Ghostty from your distribution. Then:
 
-Run the installer's tests with `tests/test_install.sh`.
+- **Neovim 0.11 or newer.** Distribution packages are often older. If `nvim --version` is below 0.11, use the release tarball:
+  ```sh
+  curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz
+  sudo tar -C /opt -xzf nvim-linux-x86_64.tar.gz
+  sudo ln -sf /opt/nvim-linux-x86_64/bin/nvim /usr/local/bin/nvim
+  ```
+- **tree-sitter CLI** (for syntax highlighting): `npm install -g tree-sitter-cli`, or the binary from its GitHub releases.
+- **uv**: see <https://docs.astral.sh/uv/getting-started/installation/>.
 
-## What goes where
+### 2. Clone the repository
+
+```sh
+git clone git@github.com:lsuazo/dotfiles.git ~/Important/dotfiles
+cd ~/Important/dotfiles
+```
+
+Always run the installer from this real path, not through a symlink to it. The installer records the path it is run from in every link it creates.
+
+### 3. Clear old Neovim state (only when replacing an older config)
+
+```sh
+mv ~/.local/share/nvim ~/.local/share/nvim.old
+mv ~/.local/state/nvim ~/.local/state/nvim.old
+```
+
+### 4. Run the installer
+
+```sh
+./install.sh laptop --dry-run   # show what would change
+./install.sh laptop
+```
+
+It symlinks files into place, so the repository is the live configuration: edit a file here and the change is active. Anything already at a destination is moved to `~/.dotfiles-backup/<timestamp>/`. Running it again is safe.
+
+### 5. Finish by hand
+
+- **SSH options.** Put this as the first line of `~/.ssh/config`:
+  ```
+  Include config.d/*
+  ```
+- **Git identity.** In `~/.gitconfig`, which is not tracked:
+  ```sh
+  git config --global user.name "Your Name"
+  git config --global user.email "you@example.com"
+  ```
+- **Machine-specific shell settings.** Anything from your old shell files that you still need (PATH additions, tool setup lines, API keys) goes in `~/.config/shell/local.sh`. It is loaded by the shell and not tracked. The old files are in `~/.dotfiles-backup/`.
+
+### 6. Set up access to the servers
+
+- **Tailscale.** Install it from <https://tailscale.com/download> and sign in. In the admin console, keep device approval and key expiry on. Protect the account you sign in with using a passkey or hardware key.
+- **SSH key on a hardware key.** With a YubiKey plugged in:
+  ```sh
+  ssh-keygen -t ed25519-sk -O verify-required -f ~/.ssh/id_ed25519_sk
+  ```
+  The private key cannot leave the hardware key, and every connection needs a touch. If the command fails on macOS, the built-in SSH lacks security-key support: `brew install openssh` and open a new terminal. Repeat with the second YubiKey, into a different file, as the backup.
+- **A host entry** per server in `~/.ssh/config`, below the Include line:
+  ```
+  Host dev1
+      HostName dev1.your-tailnet.ts.net
+      User your-user
+      IdentityFile ~/.ssh/id_ed25519_sk
+  ```
+
+### 7. Check it
+
+Open a new Ghostty window.
+
+- Ghostty starts without a config error.
+- The prompt reads `user@host:dir (branch)$`.
+- `ls` shows directories in purple, and `gs` prints git status.
+- `echo hi | clip` puts "hi" on the clipboard.
+- `nvim` installs its plugins on first start. Then `:Lazy` and `:Mason` show no errors, `Space e` opens the file tree, and saving a Python file formats it.
+- `ssh dev1` asks for a touch on the hardware key.
+
+### Optional: herdr on the laptop
+
+The laptop role does not link herdr's configuration. To use herdr locally:
+
+```sh
+brew install herdr
+mkdir -p ~/.config/herdr
+ln -s ~/Important/dotfiles/herdr/config.toml ~/.config/herdr/config.toml
+```
+
+---
+
+## Set up a server or VM
+
+Do this on each machine or VM where work runs. Log in over SSH first.
+
+### 1. Install the programs
+
+On Debian or Ubuntu:
+
+```sh
+sudo apt update
+sudo apt install git ripgrep tmux build-essential curl
+```
+
+Then Neovim, the tree-sitter CLI and uv, as in step 1 of the laptop section.
+
+**herdr.** Download the binary for the machine from herdr's GitHub releases (`herdr-linux-x86_64` or `herdr-linux-aarch64`), then:
+
+```sh
+chmod +x herdr-linux-x86_64
+mkdir -p ~/.local/bin && mv herdr-linux-x86_64 ~/.local/bin/herdr
+```
+
+Other routes are at <https://herdr.dev/tui/docs/install/>.
+
+**omp.** The project's installer is a script. Read it before running it:
+
+```sh
+curl -fsSL https://omp.sh/install | less
+curl -fsSL https://omp.sh/install | sh
+```
+
+### 2. Clone and install
+
+```sh
+git clone https://github.com/lsuazo/dotfiles.git ~/Important/dotfiles
+cd ~/Important/dotfiles
+./install.sh server
+```
+
+Clone over HTTPS here, so the server needs no GitHub key just to read its configuration.
+
+### 3. Connect herdr and omp
+
+```sh
+herdr integration install omp
+```
+
+Without this, herdr cannot show whether an omp session is working, waiting or done.
+
+### 4. Give omp its credentials
+
+omp's API keys never go in this repository. Put them in `~/.config/shell/local.sh` on the server as environment variables, or in omp's own credential store. Give each VM its own key with the narrowest scope it needs, not a copy of a key used elsewhere.
+
+The same applies to git: on a server, use a deploy key or a fine-grained token limited to the repositories that VM works on.
+
+### 5. Harden SSH on the server
+
+In `/etc/ssh/sshd_config.d/10-hardening.conf`:
+
+```
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowAgentForwarding no
+```
+
+Add your laptop's public key (`~/.ssh/id_ed25519_sk.pub`) to `~/.ssh/authorized_keys` on the server **before** restarting sshd, and keep the current session open until a second login works.
+
+### 6. Check it
+
+- The prompt shows the host name in yellow, which marks an SSH session.
+- `herdr` starts, and `Ctrl z` then `h/j/k/l` moves between panes.
+- `omp` starts in a herdr pane, and herdr shows its state.
+- In Neovim, `Space y` on a selection copies it to the laptop's clipboard.
+- `uv --version` works.
+
+---
+
+## Day to day
+
+- **Change a setting:** edit the file in this repository. It is already live. Commit and push, then `git pull` on the other machines.
+- **A new file to link:** add it to `install.sh`, add a check to `tests/test_install.sh`, and run `tests/test_install.sh`.
+- **Update Neovim plugins:** `:Lazy update`, read the diff of `nvim/lazy-lock.json`, then commit it. Every machine then installs the same reviewed versions.
+- **Start a Python project:** `uv init`, or in an existing one `uv sync`. In a new git worktree, run `uv sync` again to give it its own environment.
+- **Undo the installer for one file:** remove the link and move the backup into place:
+  ```sh
+  rm ~/.zshrc && mv ~/.dotfiles-backup/<timestamp>/.zshrc ~/.zshrc
+  ```
+
+---
+
+## Reference
+
+### What goes where
 
 | Directory | Linked to | Role |
 | --- | --- | --- |
@@ -33,27 +224,11 @@ Run the installer's tests with `tests/test_install.sh`.
 | `herdr/` | `~/.config/herdr/config.toml` | server |
 | `legacy/` | nothing | the previous setup, kept for reference |
 
-Settings that belong to one machine, or must not be in a repository, go in `~/.config/shell/local.sh` (shell) and `~/.gitconfig` (git name and email). Neither is tracked.
+Not tracked, by design: `~/.config/shell/local.sh` (machine-specific shell settings and secrets) and `~/.gitconfig` (git name and email).
 
-## Programs to install
+There is no omp configuration in the repository yet.
 
-The installer links configuration only. Install the programs yourself.
-
-**Both roles:** Neovim 0.11 or newer, git, ripgrep, the `tree-sitter` CLI and a C compiler (for syntax highlighting), and `uv` for Python.
-
-- macOS: `brew install neovim git ripgrep tree-sitter-cli uv`
-- Linux: distro packages of Neovim are often too old. Use the release tarball from the Neovim GitHub page if `nvim --version` is below 0.11.
-
-**Laptop:** Ghostty 1.2 or newer (`brew install --cask ghostty` on macOS).
-
-**Server:** these are not automated, so that nothing is piped into a shell without you reading it first.
-
-1. herdr: see <https://herdr.dev/tui/docs/install/>.
-2. omp: see <https://omp.sh>.
-3. Connect them, so herdr shows each omp session's state: `herdr integration install omp`.
-4. tmux, as the fallback.
-
-## Shell
+### Shell
 
 bash and zsh load the same `shell/common.sh`, so aliases, PATH and the prompt match whichever shell a machine uses.
 
@@ -62,8 +237,13 @@ bash and zsh load the same `shell/common.sh`, so aliases, PATH and the prompt ma
 - `pbcopy` and `open` also exist on Linux.
 - Git: `gs` status, `gd` diff, `gds` staged diff, `gl` log, `gsw` switch, `gwt` worktree.
 - Vi keys on the command line.
+- Directories are listed in purple.
 
-## Neovim keys
+### Multiplexer keys
+
+herdr and tmux share a prefix, `Ctrl z`, and both move between panes with prefix then `h/j/k/l`.
+
+### Neovim keys
 
 Leader is Space. One letter per area; press Space and wait to see the menu.
 
@@ -112,17 +292,18 @@ Leader is Space. One letter per area; press Space and wait to see the menu.
 | `Ctrl h/j/k/l` | Move between windows |
 | `jk` | Leave insert mode |
 
-Python files are formatted on save with isort and black. Plugin versions are pinned in `nvim/lazy-lock.json`: update with `:Lazy update`, read the diff, then commit the lock file.
+Python files are formatted on save with isort and black.
 
-## Multiplexer keys
-
-herdr and tmux share a prefix, `Ctrl z`, and both move between panes with prefix then `h/j/k/l`.
+---
 
 ## Not verified yet
 
-These were written without the program to hand. Check them the first time you use each one.
+These were written without the program or machine to hand. Check each the first time you use it, and delete the line once it holds.
 
+- **Server setup, steps 1 to 6:** no server exists yet, so none of it has been run.
+- **Hardware-key steps:** written before the keys arrived.
 - `ghostty/config`: option names come from Ghostty's reference. If Ghostty reports a config error on start, `ghostty +list-themes` shows the valid theme names.
-- `herdr/config.toml`: the path and setting names come from herdr's documentation. Compare with `herdr --default-config`.
-- `shell/zshrc`: not run under zsh.
+- `herdr/config.toml`: the path and setting names come from herdr's documentation. Compare with `herdr --default-config`. herdr's telemetry opt-out has not been found yet; add it here once it is.
+- `shell/zshrc`: not run under zsh by its author.
+- The macOS directory color (`LSCOLORS`) was not run on macOS.
 - Copying from Neovim on a server to the laptop's clipboard depends on herdr passing OSC 52 through to the terminal.

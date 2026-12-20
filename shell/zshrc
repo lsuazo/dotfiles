@@ -34,7 +34,11 @@ dot_prompt() {
 
   PROMPT="${venv:+($venv) }"
   PROMPT+="%B%F{${host_color}}%n@%m%f%b:%B%F{blue}%~%f%b"
-  PROMPT+="${branch:+ %F{magenta}($branch)%f}"
+  if [ -n "$branch" ]; then PROMPT+=" %F{magenta}($branch)%f"; fi
   PROMPT+="%# "
 }
 precmd_functions+=(dot_prompt)
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/lsuazo/.local/bin:$PATH"

@@ -41,6 +41,16 @@ if ls --color=auto >/dev/null 2>&1; then
 else
   alias ls='ls -G'
 fi
+
+# Directories in bold purple. The default dark blue is hard to read on a dark
+# background. GNU ls reads LS_COLORS and BSD ls reads LSCOLORS, so set both.
+if command -v dircolors >/dev/null 2>&1; then
+  eval "$(dircolors -b)"
+fi
+LS_COLORS="${LS_COLORS:+$LS_COLORS:}di=1;35"
+LSCOLORS="Fxfxcxdxbxegedabagacad"
+export LS_COLORS LSCOLORS
+
 alias ll='ls -alF'
 alias la='ls -A'
 alias grep='grep --color=auto'

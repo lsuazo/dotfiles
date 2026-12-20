@@ -55,3 +55,7 @@ dot_prompt() {
   PS1+="\\$ "
 }
 PROMPT_COMMAND=dot_prompt
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/lsuazo/.local/bin:$PATH"
